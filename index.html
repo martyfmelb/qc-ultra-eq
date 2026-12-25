@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QC Ultra EQ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: one narrow column. A hi-fi faceplate holds three vertical faders;
+     connection controls sit above it, the packet log below. */
+  --bg: #e4e6e9;
+  --panel: #f6f6f4;
+  --ink: #17191c;
+  --muted: #5c626a;
+  --line: #c6cad0;
+  --accent: #c8401a;
+  --accent-ink: #ffffff;
+  --slot: #24272b;
+  --cap-fill: #fcfcfb;
+  --cap-edge: #8e949c;
+  --ok: #1f7a4a;
+  --warn: #9a6200;
+  --bad: #b3261e;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --travel: 248px;   /* fader length */
+  --cap: 24px;       /* fader cap size along the travel */
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111315;
+    --panel: #1b1e21;
+    --ink: #eceef0;
+    --muted: #9aa1a9;
+    --line: #363b41;
+    --accent: #ff7a4d;
+    --accent-ink: #1d0c05;
+    --slot: #08090a;
+    --cap-fill: #d9dce0;
+    --cap-edge: #5d646c;
+    --ok: #5fc48d;
+    --warn: #e0a83a;
+    --bad: #ff8a80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111315;
+  --panel: #1b1e21;
+  --ink: #eceef0;
+  --muted: #9aa1a9;
+  --line: #363b41;
+  --accent: #ff7a4d;
+  --accent-ink: #1d0c05;
+  --slot: #08090a;
+  --cap-fill: #d9dce0;
+  --cap-edge: #5d646c;
+  --ok: #5fc48d;
+  --warn: #e0a83a;
+  --bad: #ff8a80;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.5 var(--font-body);
+}
+[hidden] { display: none !important; }
+
+.wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 20px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------- Header ---------- */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+h1 {
+  margin: 0;
+  font: 700 30px/1.1 var(--font-display);
+  font-stretch: 122%;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.lede {
+  margin: 6px 0 0;
+  max-width: 46ch;
+  color: var(--muted);
+  font-size: 15px;
+}
+.label {
+  font: 500 11px/1.2 var(--font-mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  font: 500 12px/1 var(--font-mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.status .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.status[data-state="connecting"] .dot { background: var(--warn); animation: pulse 1s ease-in-out infinite; }
+.status[data-state="connected"] .dot { background: var(--ok); }
+@keyframes pulse { 50% { opacity: 0.25; } }
+
+/* ---------- Cards ---------- */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px;
+}
+.connect { display: flex; flex-direction: column; gap: 14px; }
+.connect ol {
+  margin: 0;
+  padding-left: 1.3em;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 62ch;
+}
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.fine { margin: 0; color: var(--muted); font-size: 14px; max-width: 62ch; }
+
+button { font: inherit; color: inherit; }
+.btn {
+  appearance: none;
+  border: 1px solid var(--ink);
+  background: transparent;
+  border-radius: 6px;
+  padding: 9px 16px;
+  font-weight: 500;
+  font-size: 15px;
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
+.btn.small { padding: 6px 12px; font-size: 14px; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.link {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.link:disabled { opacity: 0.45; cursor: not-allowed; }
+:is(.btn, .link, .chip, summary, input[type="text"]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, var(--panel));
+  border-radius: 0 6px 6px 0;
+  font-size: 15px;
+}
+.notice[data-kind="error"] {
+  border-left-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 10%, var(--panel));
+}
+.notice[data-kind="info"] {
+  border-left-color: var(--muted);
+  background: color-mix(in srgb, var(--muted) 12%, var(--panel));
+}
+
+/* ---------- Connected device ---------- */
+.device {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+.dev-name { font: 700 20px/1.2 var(--font-display); font-stretch: 112%; overflow-wrap: anywhere; }
+.dev-model { color: var(--muted); font-size: 14px; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 0; }
+.facts div { display: flex; flex-direction: column; gap: 3px; }
+.facts dd { margin: 0; font: 500 14px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- Faceplate ---------- */
+.plate { display: flex; flex-direction: column; gap: 18px; }
+.plate-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+h2 { margin: 0; font: 700 18px/1.2 var(--font-display); font-stretch: 112%; }
+.hint { color: var(--muted); font-size: 14px; }
+
+.bank {
+  display: flex;
+  justify-content: center;
+  gap: clamp(10px, 6vw, 48px);
+  padding: 6px 0 2px;
+  transition: opacity 0.2s;
+}
+.plate[data-off] .bank { opacity: 0.5; }
+.strip { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.readout {
+  min-width: 3.2ch;
+  text-align: center;
+  font: 500 24px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.band {
+  font: 500 12px/1.2 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.scale {
+  position: relative;
+  width: 30px;
+  height: var(--travel);
+  margin-top: 34px; /* readout height + gap, so the numbers line up with the faders */
+}
+.scale span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  font: 400 11px/1 var(--font-mono);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.fader {
+  position: relative;
+  width: 64px;
+  height: var(--travel);
+}
+/* tick marks, with a stronger line at the centre */
+.fader::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(var(--cap) / 2);
+  width: 40px;
+  height: calc(var(--travel) - var(--cap) + 1px);
+  transform: translateX(-50%);
+  background:
+    linear-gradient(to bottom, transparent calc(50% - 1px), var(--muted) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+    repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px calc((var(--travel) - var(--cap)) / 20));
+}
+/* the slot the cap runs in */
+.fader::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  bottom: 4px;
+  width: 6px;
+  transform: translateX(-50%);
+  border-radius: 3px;
+  background: var(--slot);
+}
+/* A horizontal range input turned a quarter turn, so up is more. */
+.fader input {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  width: var(--travel);
+  height: 56px;
+  margin: 0;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  touch-action: none;
+  cursor: pointer;
+}
+.fader input:focus { outline: none; }
+.fader input::-webkit-slider-runnable-track { height: 56px; background: transparent; }
+.fader input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--cap);
+  height: 44px;
+  margin-top: 6px;
+  border: 1px solid var(--cap-edge);
+  border-radius: 4px;
+  background:
+    linear-gradient(to right, transparent calc(50% - 1.5px), var(--accent) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+    var(--cap-fill);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 5px 12px rgb(0 0 0 / 0.16);
+  cursor: grab;
+}
+.fader input::-moz-range-track { height: 56px; background: transparent; }
+.fader input::-moz-range-thumb {
+  width: var(--cap);
+  height: 44px;
+  border: 1px solid var(--cap-edge);
+  border-radius: 4px;
+  background:
+    linear-gradient(to right, transparent calc(50% - 1.5px), var(--accent) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+    var(--cap-fill);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 5px 12px rgb(0 0 0 / 0.16);
+  cursor: grab;
+}
+.fader input:active::-webkit-slider-thumb { cursor: grabbing; }
+.fader input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fader input:focus-visible::-moz-range-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fader input:disabled { cursor: not-allowed; }
+.fader input:disabled::-webkit-slider-thumb { cursor: not-allowed; }
+
+.presets { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-wrap { display: inline-flex; }
+.chip {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: transparent;
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.chip:hover:not(:disabled) { border-color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.chip-wrap .chip:first-child:not(:last-child) { border-radius: 999px 0 0 999px; border-right: 0; padding-right: 9px; }
+.chip.remove { border-radius: 0 999px 999px 0; padding: 6px 10px 6px 7px; color: var(--muted); }
+.save { display: flex; flex-wrap: wrap; gap: 8px; }
+.save input {
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 280px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+/* ---------- Log ---------- */
+.log summary { cursor: pointer; font-weight: 500; border-radius: 4px; }
+.log .row { margin: 12px 0 10px; }
+.log pre {
+  margin: 0;
+  max-height: 280px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--bg);
+  font: 400 12px/1.55 var(--font-mono);
+  white-space: pre;
+}
+footer { color: var(--muted); font-size: 13px; max-width: 68ch; }
+footer p { margin: 0 0 6px; }
+footer a { color: inherit; }
+
+@media (max-width: 440px) {
+  :root { --travel: 212px; }
+  .wrap { padding: 22px 16px 36px; }
+  h1 { font-size: 26px; }
+  .card { padding: 16px; }
+  .fader { width: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status[data-state="connecting"] .dot { animation: none; }
+  .bank { transition: none; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>QC Ultra EQ</h1>
+      <p class="lede">Set bass, mid and treble on Bose QuietComfort Ultra headphones from this page, without the Bose app or an account.</p>
+    </div>
+    <div class="status" id="status" data-state="idle" role="status">
+      <span class="dot" aria-hidden="true"></span><span id="status-text">Not connected</span>
+    </div>
+  </header>
+
+  <section class="card connect" id="connect-card" aria-label="Connect">
+    <ol>
+      <li>Pair the headphones with this device in its Bluetooth settings and switch them on.</li>
+      <li>Press Connect and choose them in the list the browser shows.</li>
+    </ol>
+    <p class="notice" id="support-note" hidden></p>
+    <div class="row">
+      <button class="btn primary" id="btn-serial" type="button">Connect</button>
+      <button class="btn" id="btn-ble" type="button">Connect over Bluetooth LE</button>
+    </div>
+    <p class="fine">
+      Headphones not in the list?
+      <button class="link" id="link-serial-all" type="button">Show all serial ports</button> or
+      <button class="link" id="link-ble-all" type="button">show all Bluetooth LE devices</button>.
+      No headphones at hand?
+      <button class="link" id="link-sim" type="button">Try it with a simulated pair</button>.
+    </p>
+  </section>
+
+  <section class="card device" id="device-card" aria-label="Connected headphones" hidden>
+    <div>
+      <div class="dev-name" id="dev-name">Headphones</div>
+      <div class="dev-model" id="dev-model"></div>
+    </div>
+    <dl class="facts">
+      <div><dt class="label">Battery</dt><dd id="dev-battery">–</dd></div>
+      <div><dt class="label">Firmware</dt><dd id="dev-firmware">–</dd></div>
+      <div><dt class="label">Link</dt><dd id="dev-link">–</dd></div>
+    </dl>
+    <div class="row">
+      <button class="btn small" id="btn-refresh" type="button">Reload</button>
+      <button class="btn small" id="btn-disconnect" type="button">Disconnect</button>
+    </div>
+  </section>
+
+  <p class="notice" id="message" role="alert" hidden></p>
+
+  <section class="card plate" id="plate" aria-label="EQ" data-off>
+    <div class="plate-head">
+      <h2>EQ</h2>
+      <span class="hint" id="eq-hint">Connect the headphones to move the faders.</span>
+    </div>
+    <div class="bank" id="bank"></div>
+    <div class="presets">
+      <span class="label">Presets</span>
+      <div class="chips" id="chips"></div>
+      <form class="save" id="preset-form">
+        <input type="text" id="preset-name" maxlength="24" placeholder="Name for the current setting" aria-label="Name for the current setting" autocomplete="off">
+        <button class="btn small" id="btn-save" type="submit">Save as preset</button>
+      </form>
+    </div>
+  </section>
+
+  <details class="card log" id="log-box">
+    <summary>Connection log</summary>
+    <div class="row">
+      <button class="btn small" id="btn-copy-log" type="button">Copy log</button>
+      <button class="btn small" id="btn-clear-log" type="button">Clear</button>
+      <span class="hint">Every packet sent to and received from the headphones.</span>
+    </div>
+    <pre id="log" tabindex="0" aria-label="Packet log"></pre>
+  </details>
+
+  <footer>
+    <p>Needs Chrome or Edge. The page talks to the headphones directly over Bluetooth; nothing is sent anywhere else.</p>
+    <p>Unofficial and not affiliated with Bose. The control protocol was documented by the open-source <a href="https://github.com/aaronsb/bosectl">bosectl</a> and <a href="https://github.com/NerdySouth/bozo">bozo</a> projects.</p>
+  </footer>
+
+</main>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   Bose BMAP protocol
+   Packet: [function block, function, operator, payload length, ...payload]
+   EQ lives at block 1 (Settings), function 7:
+     GET    -> STATUS with one 4-byte group per band: [min, max, current, band id]
+     SETGET <- [value as signed byte, band id]
+   ===================================================================== */
+const OP = { SET: 0, GET: 1, SETGET: 2, STATUS: 3, ERROR: 4, START: 5, RESULT: 6, PROCESSING: 7 };
+const OP_NAMES = ['SET', 'GET', 'SETGET', 'STATUS', 'ERROR', 'START', 'RESULT', 'PROCESSING'];
+const REPLY_OPS = [OP.STATUS, OP.ERROR, OP.RESULT, OP.PROCESSING];
+const ERROR_NAMES = {
+  0: 'unknown error', 1: 'wrong length', 2: 'bad checksum', 3: 'function block not supported',
+  4: 'function not supported', 5: 'operator not supported', 6: 'invalid data', 7: 'data unavailable',
+  8: 'runtime error', 9: 'timeout', 10: 'invalid state', 15: 'invalid transition', 20: 'insecure transport',
+};
+const MODELS = {
+  0x4082: 'QuietComfort Ultra Headphones (2nd Gen)',
+  0x4066: 'QuietComfort Ultra Headphones',
+  0x4062: 'QuietComfort Ultra Earbuds (2nd Gen)',
+  0x4072: 'QuietComfort Ultra Earbuds',
+  0x4075: 'QuietComfort Headphones',
+  0x4039: 'QuietComfort 45',
+  0x4024: 'Noise Cancelling Headphones 700',
+  0x402f: 'QuietComfort Earbuds',
+  0x4064: 'QuietComfort Earbuds II',
+  0x4068: 'Ultra Open Earbuds',
+};
+const BAND_NAMES = { 0: 'Bass', 1: 'Mid', 2: 'Treble' };
+
+/* Bluetooth identifiers */
+const SPP_UUID = '00001101-0000-1000-8000-00805f9b34fb';          // Serial Port Profile (Bluetooth Classic)
+const BLE_SERVICE = 0xfebe;                                        // Bose control service (Bluetooth LE)
+const BLE_SECURE = 'c65b8f2f-aee2-4c89-b758-bc4892d6f2d8';         // encrypted characteristic
+const BLE_UNSECURE = 'd417c028-9818-4354-99d1-2ac09d074591';       // unencrypted characteristic
+const BOSE_COMPANY_ID = 0x009e;
+const IAP2_SYNC = [0xff, 0x55, 0x02, 0x00, 0xee, 0x10];            // Apple accessory channel, not BMAP
+
+const REPLY_TIMEOUT = 2500;
+
+const $ = (id) => document.getElementById(id);
+const signedByte = (b) => (b > 127 ? b - 256 : b);
+const signedText = (n) => (n > 0 ? '+' + n : n < 0 ? '\u2212' + Math.abs(n) : '0');
+const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(' ');
+
+function concat(parts) {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+function includesSequence(bytes, seq) {
+  outer: for (let i = 0; i + seq.length <= bytes.length; i++) {
+    for (let j = 0; j < seq.length; j++) if (bytes[i + j] !== seq[j]) continue outer;
+    return true;
+  }
+  return false;
+}
+function buildPacket(fblock, func, op, payload = []) {
+  return Uint8Array.from([fblock, func, op & 0x0f, payload.length, ...payload]);
+}
+function describe(fblock, func, op) {
+  return `[${fblock}.${func}] ${OP_NAMES[op] || 'op' + op}`;
+}
+
+class TimeoutError extends Error {
+  constructor() { super('No reply from the headphones'); this.name = 'TimeoutError'; }
+}
+class BmapError extends Error {
+  constructor(frame) {
+    const code = frame.payload.length ? frame.payload[0] : -1;
+    super(ERROR_NAMES[code] || 'error ' + code);
+    this.name = 'BmapError';
+    this.code = code;
+  }
+}
+
+/* Cuts a byte stream into BMAP frames. Classic Bluetooth delivers a stream,
+   so one read can hold half a frame or several. */
+class FrameParser {
+  constructor() { this.buf = new Uint8Array(0); this.last = 0; }
+  push(chunk) {
+    const now = performance.now();
+    if (this.buf.length && now - this.last > 1500) this.buf = new Uint8Array(0); // stale half frame
+    this.last = now;
+    this.buf = concat([this.buf, chunk]);
+    const frames = [];
+    let junk = null;
+    while (this.buf.length >= 4) {
+      const op = this.buf[2] & 0x0f;
+      if (!REPLY_OPS.includes(op)) { junk = this.buf; this.buf = new Uint8Array(0); break; }
+      const end = 4 + this.buf[3];
+      if (this.buf.length < end) break;
+      frames.push({ fblock: this.buf[0], func: this.buf[1], op, payload: this.buf.slice(4, end), raw: this.buf.slice(0, end) });
+      this.buf = this.buf.slice(end);
+    }
+    return { frames, junk };
+  }
+}
+
+/* =====================================================================
+   Transports. Each one offers open(), write(bytes), close() and calls
+   ondata(bytes) / onclose(error).
+   ===================================================================== */
+
+/* Bluetooth Classic (RFCOMM) through the Web Serial API. */
+class SerialTransport {
+  constructor(port, remembered = false) {
+    this.kind = 'serial';
+    this.label = 'Bluetooth Classic';
+    this.port = port;
+    this.remembered = remembered;
+    this.closing = false;
+    this.ondata = () => {};
+    this.onclose = () => {};
+  }
+  async open() {
+    await this.port.open({ baudRate: 115200 }); // the rate is required by the API and ignored over Bluetooth
+    this.writer = this.port.writable.getWriter();
+    this.reading = this.readLoop();
+  }
+  async readLoop() {
+    let error = null;
+    let failures = 0;
+    try {
+      while (this.port.readable && !this.closing && failures < 5) {
+        this.reader = this.port.readable.getReader();
+        try {
+          for (;;) {
+            const { value, done } = await this.reader.read();
+            if (done) return;
+            failures = 0;
+            if (value && value.length) this.ondata(value);
+          }
+        } catch (e) {
+          error = e;
+          failures++;
+        } finally {
+          this.reader.releaseLock();
+          this.reader = null;
+        }
+      }
+    } finally {
+      if (!this.closing) this.onclose(error);
+    }
+  }
+  async write(bytes) { await this.writer.write(bytes); }
+  async close() {
+    this.closing = true;
+    try { if (this.reader) await this.reader.cancel(); } catch (e) { /* already gone */ }
+    try { await this.reading; } catch (e) { /* already gone */ }
+    try { if (this.writer) this.writer.releaseLock(); } catch (e) { /* already gone */ }
+    try { await this.port.close(); } catch (e) { /* already gone */ }
+  }
+}
+
+/* Bluetooth LE (GATT) through the Web Bluetooth API. Every write and every
+   notification starts with a one-byte segment header:
+   high nibble = index of the last segment, low nibble = index of this one. */
+class BleTransport {
+  constructor(device) {
+    this.kind = 'ble';
+    this.label = 'Bluetooth LE';
+    this.device = device;
+    this.candidates = [];
+    this.char = null;
+    this.segments = [];
+    this.closing = false;
+    this.ondata = () => {};
+    this.onclose = () => {};
+    this.onNotify = (event) => {
+      const view = event.target.value;
+      const seg = new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+      if (!seg.length) return;
+      const last = seg[0] >> 4;
+      const index = seg[0] & 0x0f;
+      if (index === 0) this.segments = [];
+      this.segments.push(seg.slice(1));
+      if (index >= last) {
+        const whole = concat(this.segments);
+        this.segments = [];
+        this.ondata(whole);
+      }
+    };
+    this.onDisconnected = () => { if (!this.closing) this.onclose(null); };
+  }
+  async open() {
+    this.device.addEventListener('gattserverdisconnected', this.onDisconnected);
+    const server = await this.device.gatt.connect();
+    const service = await server.getPrimaryService(BLE_SERVICE);
+    const chars = await service.getCharacteristics();
+    this.candidates = [BLE_SECURE, BLE_UNSECURE]
+      .map((uuid) => chars.find((c) => c.uuid === uuid))
+      .filter(Boolean);
+    if (!(await this.fallback())) throw new Error('NO_CONTROL_CHARACTERISTIC');
+  }
+  /* Moves to the next usable characteristic. Resolves false when none is left. */
+  async fallback() {
+    if (this.char) {
+      this.char.removeEventListener('characteristicvaluechanged', this.onNotify);
+      try { await this.char.stopNotifications(); } catch (e) { /* ignore */ }
+      this.char = null;
+    }
+    while (this.candidates.length) {
+      const c = this.candidates.shift();
+      const kind = c.uuid === BLE_SECURE ? 'encrypted' : 'unencrypted';
+      try {
+        c.addEventListener('characteristicvaluechanged', this.onNotify);
+        await c.startNotifications();
+        this.char = c;
+        this.segments = [];
+        logNote(`Using the ${kind} Bluetooth LE characteristic`);
+        return true;
+      } catch (e) {
+        c.removeEventListener('characteristicvaluechanged', this.onNotify);
+        logNote(`The ${kind} Bluetooth LE characteristic refused notifications: ${e.message}`);
+      }
+    }
+    return false;
+  }
+  async write(bytes) {
+    const count = Math.max(1, Math.ceil(bytes.length / 19));
+    for (let i = 0; i < count; i++) {
+      const chunk = bytes.subarray(i * 19, (i + 1) * 19);
+      const seg = new Uint8Array(chunk.length + 1);
+      seg[0] = ((count - 1) << 4) | i;
+      seg.set(chunk, 1);
+      if (this.char.properties.writeWithoutResponse) await this.char.writeValueWithoutResponse(seg);
+      else await this.char.writeValueWithResponse(seg);
+    }
+  }
+  async close() {
+    this.closing = true;
+    this.device.removeEventListener('gattserverdisconnected', this.onDisconnected);
+    try { if (this.device.gatt.connected) this.device.gatt.disconnect(); } catch (e) { /* already gone */ }
+  }
+}
+
+/* Stand-in headphones that live in the page, for trying the controls. */
+class SimTransport {
+  constructor() {
+    this.kind = 'sim';
+    this.label = 'Simulation';
+    this.eq = [2, 0, -1];
+    this.ondata = () => {};
+    this.onclose = () => {};
+  }
+  async open() {}
+  async close() {}
+  async write(bytes) {
+    const [fblock, func, flags] = bytes;
+    const op = flags & 0x0f;
+    const payload = Array.from(bytes.subarray(4));
+    const ascii = (s) => Array.from(s, (ch) => ch.charCodeAt(0));
+    const eqStatus = () => this.eq.flatMap((v, id) => [0xf6, 0x0a, v & 0xff, id]);
+    let reply = [OP.ERROR, [4]];
+    const key = `${fblock}.${func}`;
+    if (op === OP.GET) {
+      if (key === '0.1') reply = [OP.STATUS, ascii('1.2.0')];
+      else if (key === '0.3') reply = [OP.STATUS, [0x40, 0x82, 0x01]];
+      else if (key === '0.5') reply = [OP.STATUS, ascii('0.0.0-simulated')];
+      else if (key === '1.2') reply = [OP.STATUS, [0, ...ascii('Simulated headphones')]];
+      else if (key === '2.2') reply = [OP.STATUS, [80, 0xff, 0xff, 0]];
+      else if (key === '1.7') reply = [OP.STATUS, eqStatus()];
+    } else if (op === OP.SETGET && key === '1.7') {
+      const value = signedByte(payload[0]);
+      const band = payload[1];
+      if (payload.length !== 2) reply = [OP.ERROR, [1]];
+      else if (band > 2 || value < -10 || value > 10) reply = [OP.ERROR, [6]];
+      else { this.eq[band] = value; reply = [OP.STATUS, eqStatus()]; }
+    }
+    setTimeout(() => this.ondata(buildPacket(fblock, func, reply[0], reply[1])), 40);
+  }
+}
+
+/* =====================================================================
+   Session: one request at a time, each answered by the next frame from
+   the same [block.function]. Every frame also goes to onframe.
+   ===================================================================== */
+class Session {
+  constructor(transport) {
+    this.transport = transport;
+    this.parser = new FrameParser();
+    this.waiter = null;
+    this.queue = Promise.resolve();
+    this.closed = false;
+    this.sawAppleChannel = false;
+    this.onframe = () => {};
+    this.onclose = () => {};
+    transport.ondata = (bytes) => this.receive(bytes);
+    transport.onclose = (error) => {
+      if (this.closed) return;
+      this.closed = true;
+      this.failWaiter(new Error('Connection lost'));
+      this.onclose(error);
+    };
+  }
+  receive(bytes) {
+    if (includesSequence(bytes, IAP2_SYNC)) this.sawAppleChannel = true;
+    const { frames, junk } = this.parser.push(bytes);
+    for (const frame of frames) {
+      logPacket('RX', frame.raw, describe(frame.fblock, frame.func, frame.op));
+      const w = this.waiter;
+      if (w && w.fblock === frame.fblock && w.func === frame.func) {
+        this.waiter = null;
+        clearTimeout(w.timer);
+        if (frame.op === OP.ERROR) w.reject(new BmapError(frame));
+        else w.resolve(frame);
+      }
+      this.onframe(frame);
+    }
+    if (junk) logPacket('RX', junk, 'not a control packet');
+  }
+  failWaiter(error) {
+    const w = this.waiter;
+    if (!w) return;
+    this.waiter = null;
+    clearTimeout(w.timer);
+    w.reject(error);
+  }
+  request(fblock, func, op, payload = [], timeout = REPLY_TIMEOUT) {
+    const run = () => new Promise((resolve, reject) => {
+      if (this.closed) { reject(new Error('Not connected')); return; }
+      const w = { fblock, func, resolve, reject };
+      w.timer = setTimeout(() => {
+        if (this.waiter === w) this.waiter = null;
+        reject(new TimeoutError());
+      }, timeout);
+      this.waiter = w;
+      const bytes = buildPacket(fblock, func, op, payload);
+      logPacket('TX', bytes, describe(fblock, func, op));
+      this.transport.write(bytes).catch((e) => {
+        if (this.waiter === w) this.waiter = null;
+        clearTimeout(w.timer);
+        reject(e);
+      });
+    });
+    const result = this.queue.then(run, run);
+    this.queue = result.catch(() => {});
+    return result;
+  }
+  async close() {
+    this.closed = true;
+    this.failWaiter(new Error('Disconnected'));
+    await this.transport.close();
+  }
+}
+
+/* =====================================================================
+   App state
+   ===================================================================== */
+const DEFAULT_BANDS = [0, 1, 2].map((id) => ({ id, min: -10, max: 10, value: 0 }));
+const BUILT_IN_PRESETS = [
+  { name: 'Flat', values: { 0: 0, 1: 0, 2: 0 } },
+  { name: 'Bass boost', values: { 0: 6, 1: 0, 2: 0 } },
+  { name: 'Bass cut', values: { 0: -6, 1: 0, 2: 0 } },
+  { name: 'Treble boost', values: { 0: 0, 1: 0, 2: 6 } },
+  { name: 'Treble cut', values: { 0: 0, 1: 0, 2: -6 } },
+  { name: 'Voice', values: { 0: -3, 1: 4, 2: 2 } },
+  { name: 'Loudness', values: { 0: 5, 1: -2, 2: 4 } },
+];
+const PRESET_KEY = 'qc-ultra-eq.presets';
+
+const state = {
+  status: 'idle',            // idle | connecting | connected
+  session: null,
+  bands: DEFAULT_BANDS.map((b) => ({ ...b })),
+  eqReady: false,            // the headphones reported an adjustable EQ
+  pending: new Map(),        // band id -> value waiting to be sent
+  sending: false,
+  skipRemembered: false,
+  customPresets: loadPresets(),
+};
+
+function loadPresets() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PRESET_KEY) || '[]');
+    return Array.isArray(saved) ? saved.filter((p) => p && typeof p.name === 'string' && p.values) : [];
+  } catch (e) {
+    return [];
+  }
+}
+function storePresets() {
+  try { localStorage.setItem(PRESET_KEY, JSON.stringify(state.customPresets)); } catch (e) { /* storage unavailable */ }
+}
+
+/* ---------- Log ---------- */
+const logLines = [];
+function logLine(text) {
+  const t = new Date();
+  const stamp = [t.getHours(), t.getMinutes(), t.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':')
+    + '.' + String(t.getMilliseconds()).padStart(3, '0');
+  logLines.push(`${stamp}  ${text}`);
+  if (logLines.length > 400) logLines.shift();
+  const pre = $('log');
+  pre.textContent = logLines.join('\n');
+  pre.scrollTop = pre.scrollHeight;
+}
+function logPacket(direction, bytes, note) { logLine(`${direction}  ${hex(bytes).padEnd(50)}  ${note}`); }
+function logNote(text) { logLine(`--  ${text}`); }
+
+/* ---------- Messages ---------- */
+function showMessage(text, kind = 'error') {
+  const box = $('message');
+  box.textContent = text;
+  box.dataset.kind = kind;
+  box.hidden = false;
+}
+function clearMessage() { $('message').hidden = true; }
+
+/* ---------- Rendering ---------- */
+function setStatus(status, label) {
+  state.status = status;
+  $('status').dataset.state = status;
+  $('status-text').textContent = status === 'connected' ? (label || 'Connected')
+    : status === 'connecting' ? 'Connecting\u2026' : 'Not connected';
+  $('connect-card').hidden = status === 'connected';
+  $('device-card').hidden = status !== 'connected';
+  for (const id of ['btn-serial', 'btn-ble', 'link-serial-all', 'link-ble-all', 'link-sim']) {
+    $(id).disabled = status !== 'idle' || $(id).dataset.unavailable === 'true';
+  }
+  updateControls();
+}
+
+function updateControls() {
+  const live = state.status === 'connected' && state.eqReady;
+  $('plate').toggleAttribute('data-off', !live);
+  for (const band of state.bands) {
+    const input = $('band-' + band.id);
+    if (input) input.disabled = !live;
+  }
+  for (const chip of $('chips').querySelectorAll('.chip:not(.remove)')) chip.disabled = !live;
+  $('btn-save').disabled = !live;
+  $('preset-name').disabled = !live;
+  $('eq-hint').textContent = live ? 'Changes apply as you move a fader and stay set on the headphones.'
+    : state.status === 'connected' ? 'These headphones did not report an adjustable EQ.'
+    : 'Connect the headphones to move the faders.';
+}
+
+function renderBank() {
+  const bank = $('bank');
+  bank.textContent = '';
+  const first = state.bands[0];
+
+  const scale = document.createElement('div');
+  scale.className = 'scale';
+  scale.setAttribute('aria-hidden', 'true');
+  for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+    const mark = document.createElement('span');
+    mark.textContent = signedText(Math.round(first.max - fraction * (first.max - first.min)));
+    mark.style.top = `calc(var(--cap) / 2 + ${fraction} * (var(--travel) - var(--cap)))`;
+    scale.append(mark);
+  }
+  bank.append(scale);
+
+  for (const band of state.bands) {
+    const name = BAND_NAMES[band.id] || 'Band ' + (band.id + 1);
+    const strip = document.createElement('div');
+    strip.className = 'strip';
+
+    const readout = document.createElement('output');
+    readout.className = 'readout';
+    readout.id = 'val-' + band.id;
+    readout.htmlFor = 'band-' + band.id;
+
+    const fader = document.createElement('div');
+    fader.className = 'fader';
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.id = 'band-' + band.id;
+    input.min = band.min;
+    input.max = band.max;
+    input.step = 1;
+    input.setAttribute('aria-label', name);
+    input.addEventListener('input', () => {
+      const value = Number(input.value);
+      band.value = value;
+      paintBand(band);
+      paintPresets();
+      queueBand(band.id, value);
+    });
+    fader.append(input);
+
+    const label = document.createElement('label');
+    label.className = 'band';
+    label.htmlFor = input.id;
+    label.textContent = name;
+
+    strip.append(readout, fader, label);
+    bank.append(strip);
+    paintBand(band);
+  }
+  updateControls();
+}
+
+function paintBand(band) {
+  const input = $('band-' + band.id);
+  const readout = $('val-' + band.id);
+  if (!input || !readout) return;
+  if (Number(input.value) !== band.value) input.value = band.value;
+  readout.textContent = signedText(band.value);
+  input.setAttribute('aria-valuetext', signedText(band.value));
+}
+
+function presetMatches(preset) {
+  return state.bands.every((band) => (preset.values[band.id] ?? 0) === band.value);
+}
+
+function renderPresets() {
+  const chips = $('chips');
+  chips.textContent = '';
+  const addChip = (preset, customIndex) => {
+    const wrap = document.createElement('span');
+    wrap.className = 'chip-wrap';
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.textContent = preset.name;
+    chip.addEventListener('click', () => applyPreset(preset));
+    chip.preset = preset;
+    wrap.append(chip);
+    if (customIndex !== undefined) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'chip remove';
+      remove.textContent = '\u00d7';
+      remove.setAttribute('aria-label', `Delete preset ${preset.name}`);
+      remove.addEventListener('click', () => {
+        state.customPresets.splice(customIndex, 1);
+        storePresets();
+        renderPresets();
+      });
+      wrap.append(remove);
+    }
+    chips.append(wrap);
+  };
+  BUILT_IN_PRESETS.forEach((p) => addChip(p));
+  state.customPresets.forEach((p, i) => addChip(p, i));
+  paintPresets();
+  updateControls();
+}
+
+function paintPresets() {
+  for (const chip of $('chips').querySelectorAll('.chip:not(.remove)')) {
+    chip.setAttribute('aria-pressed', String(state.eqReady && presetMatches(chip.preset)));
+  }
+}
+
+function paintDevice(info) {
+  if (info.name !== undefined) $('dev-name').textContent = info.name || 'Headphones';
+  if (info.model !== undefined) $('dev-model').textContent = info.model;
+  if (info.battery !== undefined) $('dev-battery').textContent = info.battery;
+  if (info.firmware !== undefined) $('dev-firmware').textContent = info.firmware;
+  if (info.link !== undefined) $('dev-link').textContent = info.link;
+}
+
+/* ---------- Frames from the headphones ---------- */
+function handleFrame(frame) {
+  if (frame.op !== OP.STATUS) return;
+  const p = frame.payload;
+  const key = `${frame.fblock}.${frame.func}`;
+  if (key === '0.3' && p.length >= 2) {
+    const id = (p[0] << 8) | p[1];
+    paintDevice({ model: MODELS[id] || `Bose product 0x${id.toString(16).padStart(4, '0')}` });
+  } else if (key === '0.5') {
+    paintDevice({ firmware: new TextDecoder().decode(p).replace(/[^\x20-\x7e]/g, '') || '\u2013' });
+  } else if (key === '1.2' && p.length > 1) {
+    paintDevice({ name: new TextDecoder().decode(p.subarray(1)).replace(/\0+$/, '') });
+  } else if (key === '2.2') {
+    paintDevice({ battery: batteryText(p) });
+  } else if (key === '1.7') {
+    applyEq(p);
+  }
+}
+
+function batteryText(p) {
+  // one or more records of [level, ?, ?, component]; earbuds send one per bud and one for the case
+  const levels = [];
+  for (let i = 0; i + 3 < p.length || (i === 0 && p.length >= 1); i += 4) {
+    if (p[i] <= 100) levels.push({ level: p[i], part: p[i + 3] ?? 0 });
+  }
+  if (!levels.length) return '\u2013';
+  const whole = levels.find((l) => l.part === 0 || l.part === 4);
+  const level = whole ? whole.level : Math.min(...levels.filter((l) => l.part !== 3).map((l) => l.level).concat(100));
+  return level + '%';
+}
+
+function applyEq(payload) {
+  const reported = [];
+  for (let i = 0; i + 3 < payload.length; i += 4) {
+    reported.push({
+      min: signedByte(payload[i]),
+      max: signedByte(payload[i + 1]),
+      value: signedByte(payload[i + 2]),
+      id: payload[i + 3],
+    });
+  }
+  if (!reported.length) return;
+  const known = new Set(state.bands.map((b) => b.id));
+  const sameSet = state.eqReady && reported.every((r) => known.has(r.id));
+  if (!sameSet) {
+    // first report after connecting, or a different set of bands: rebuild the faders
+    state.bands = reported.sort((a, b) => a.id - b.id);
+    state.eqReady = true;
+    renderBank();
+    paintPresets();
+    return;
+  }
+  for (const r of reported) {
+    const band = state.bands.find((b) => b.id === r.id);
+    if (state.pending.has(r.id)) continue; // a newer value from the fader is about to be sent
+    band.value = r.value;
+    paintBand(band);
+  }
+  paintPresets();
+}
+
+/* ---------- Sending EQ changes ---------- */
+function queueBand(id, value) {
+  state.pending.set(id, value);
+  flushBands();
+}
+
+async function flushBands() {
+  if (state.sending) return;
+  state.sending = true;
+  try {
+    while (state.pending.size && state.session && !state.session.closed) {
+      const [id, value] = state.pending.entries().next().value;
+      state.pending.delete(id);
+      await sendBand(state.session, id, value);
+    }
+  } finally {
+    state.sending = false;
+    state.pending.clear();
+  }
+}
+
+async function sendBand(session, id, value) {
+  const name = BAND_NAMES[id] || 'band ' + id;
+  try {
+    await session.request(1, 7, OP.SETGET, [value & 0xff, id]);
+    clearMessage();
+  } catch (error) {
+    if (session.closed) return;
+    // Read the EQ back: either the change did land without a reply, or the fader must move back.
+    let landed = false;
+    try {
+      await session.request(1, 7, OP.GET);
+      const band = state.bands.find((b) => b.id === id);
+      landed = Boolean(band) && (band.value === value || state.pending.has(id));
+    } catch (e) { /* reported below */ }
+    if (landed) { clearMessage(); return; }
+    if (error instanceof BmapError && error.code === 5) {
+      showMessage(`The headphones refused to change ${name}: this firmware wants Bose's own sign-in for it, so it cannot be set from here.`);
+    } else if (error instanceof BmapError && error.code === 20) {
+      showMessage(`The headphones refused to change ${name} over an unencrypted Bluetooth LE link. Pair them with this device in its Bluetooth settings, or disconnect and use the Connect button instead.`);
+    } else if (error instanceof BmapError) {
+      showMessage(`The headphones refused to change ${name} (${error.message}).`);
+    } else {
+      showMessage(`Changing ${name} did not get through (${error.message}). Check the headphones are still in range.`);
+    }
+  }
+}
+
+function applyPreset(preset) {
+  if (state.status !== 'connected' || !state.eqReady) return;
+  for (const band of state.bands) {
+    const value = Math.max(band.min, Math.min(band.max, preset.values[band.id] ?? 0));
+    if (value === band.value) continue;
+    band.value = value;
+    paintBand(band);
+    queueBand(band.id, value);
+  }
+  paintPresets();
+}
+
+/* ---------- Connecting ---------- */
+async function handshake(session) {
+  // GET [0.1] asks for the protocol version. Any reply from that address, even an error, means BMAP is speaking.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await session.request(0, 1, OP.GET);
+      return;
+    } catch (error) {
+      if (error instanceof BmapError) return;
+      if (!(error instanceof TimeoutError)) throw error;
+      if (attempt < 2) continue;
+      if (session.transport.fallback && await session.transport.fallback()) { attempt = 0; continue; }
+      throw error;
+    }
+  }
+}
+
+async function readEverything(session) {
+  const quiet = async (fblock, func) => {
+    try { await session.request(fblock, func, OP.GET); } catch (e) { /* optional detail */ }
+  };
+  await quiet(0, 3);  // product id
+  await quiet(0, 5);  // firmware
+  await quiet(1, 2);  // name
+  await quiet(2, 2);  // battery
+  try {
+    await session.request(1, 7, OP.GET);
+    if (!state.eqReady) throw new Error('empty reply');
+  } catch (error) {
+    if (session.closed) return;
+    showMessage(`Connected, but the headphones did not report an EQ that can be adjusted (${error.message}).`);
+  }
+}
+
+function explainFailure(error, session) {
+  const kind = session.transport.kind;
+  if (error && error.name === 'SecurityError') return blockedText;
+  if (kind === 'serial') {
+    if (error instanceof TimeoutError) {
+      if (session.sawAppleChannel) {
+        return 'That port is the headphones\u2019 Apple accessory channel, which does not take EQ commands. Use \u201cShow all serial ports\u201d to pick a different one, or connect over Bluetooth LE.';
+      }
+      if (session.transport.remembered) {
+        return 'The headphones used last time did not answer. Check they are switched on and connected to this device, then press Connect again to pick them from the list.';
+      }
+      return 'The port opened, but the headphones did not answer. Check they are switched on and connected to this device. If it keeps happening, try \u201cConnect over Bluetooth LE\u201d.';
+    }
+    if (session.transport.remembered) {
+      return `Could not reach the headphones used last time (${error.message}). Check they are switched on, then press Connect again to pick them from the list.`;
+    }
+    return `Could not open a connection to the headphones (${error.message}). Check they are switched on, paired and connected to this device, then try again.`;
+  }
+  if (kind === 'ble') {
+    if (error.message === 'NO_CONTROL_CHARACTERISTIC' || error.name === 'NotFoundError') {
+      return 'That device does not offer the Bose control service over Bluetooth LE. Choose the entry for your headphones; its name may start with \u201cLE-\u201d.';
+    }
+    if (error instanceof TimeoutError) {
+      return 'Connected over Bluetooth LE, but the headphones did not answer. Pair them with this device in its Bluetooth settings first, or use the Connect button.';
+    }
+    return `Could not connect over Bluetooth LE (${error.message}). Check the headphones are switched on and near this device, then try again.`;
+  }
+  return `Could not connect (${error.message}).`;
+}
+
+const blockedText = 'This page is running inside a preview that blocks Bluetooth. Download the file and open it directly in Chrome or Edge.';
+
+async function connectWith(pickTransport) {
+  if (state.status !== 'idle') return;
+  clearMessage();
+
+  let transport;
+  try {
+    transport = await pickTransport(); // opens the browser's device list; must start inside the click
+  } catch (error) {
+    if (error.name === 'NotFoundError') {
+      showMessage('Nothing was chosen. If the headphones were not in the list, check they are paired with this device and switched on, or try one of the links under the buttons.', 'info');
+    } else if (error.name === 'SecurityError') {
+      showMessage(blockedText);
+    } else {
+      showMessage(`The browser could not show its device list (${error.message}).`);
+    }
+    return;
+  }
+
+  setStatus('connecting');
+  logNote(`Connecting over ${transport.label}`);
+  const session = new Session(transport);
+  session.onframe = handleFrame;
+  try {
+    await transport.open();
+    await handshake(session);
+  } catch (error) {
+    logNote(`Failed: ${error.name}: ${error.message}`);
+    await session.close().catch(() => {});
+    if (transport.remembered) state.skipRemembered = true;
+    setStatus('idle');
+    showMessage(explainFailure(error, session));
+    return;
+  }
+
+  state.session = session;
+  state.eqReady = false;
+  state.pending.clear();
+  session.onclose = () => {
+    if (state.session !== session) return;
+    state.session = null;
+    state.eqReady = false;
+    logNote('Connection lost');
+    setStatus('idle');
+    paintPresets();
+    showMessage('The connection to the headphones was lost. Connect again to carry on.');
+  };
+  paintDevice({ name: 'Headphones', model: '', battery: '\u2013', firmware: '\u2013', link: transport.label });
+  setStatus('connected', transport.kind === 'sim' ? 'Simulated' : 'Connected');
+  logNote('Connected');
+  await readEverything(session);
+}
+
+async function disconnect() {
+  const session = state.session;
+  if (!session) return;
+  state.session = null;
+  state.eqReady = false;
+  await session.close().catch(() => {});
+  logNote('Disconnected');
+  clearMessage();
+  setStatus('idle');
+  paintPresets();
+}
+
+async function pickSerial(showAll) {
+  if (!showAll && !state.skipRemembered) {
+    // A Bluetooth port this page was given before can be opened again without asking.
+    const granted = (await navigator.serial.getPorts()).filter((p) => p.getInfo().bluetoothServiceClassId);
+    if (granted.length === 1) return new SerialTransport(granted[0], true);
+  }
+  const options = showAll ? {} : { filters: [{ bluetoothServiceClassId: SPP_UUID }] };
+  return new SerialTransport(await navigator.serial.requestPort(options));
+}
+
+async function pickBle(showAll) {
+  const options = showAll
+    ? { acceptAllDevices: true, optionalServices: [BLE_SERVICE] }
+    : {
+        filters: [
+          { services: [BLE_SERVICE] },
+          { manufacturerData: [{ companyIdentifier: BOSE_COMPANY_ID }] },
+          { namePrefix: 'Bose' },
+          { namePrefix: 'LE-' },
+        ],
+        optionalServices: [BLE_SERVICE],
+      };
+  return new BleTransport(await navigator.bluetooth.requestDevice(options));
+}
+
+/* ---------- Start-up ---------- */
+function checkSupport() {
+  const allowed = (feature) => {
+    // Only trust the policy for features this browser knows by name.
+    try {
+      const policy = document.featurePolicy;
+      return !policy || !policy.features().includes(feature) || policy.allowsFeature(feature);
+    } catch (e) {
+      return true;
+    }
+  };
+  const hasSerial = 'serial' in navigator;
+  const hasBle = 'bluetooth' in navigator;
+  const serialOk = hasSerial && allowed('serial');
+  const bleOk = hasBle && allowed('bluetooth');
+  const mark = (ids, ok) => { for (const id of ids) $(id).dataset.unavailable = String(!ok); };
+  mark(['btn-serial', 'link-serial-all'], serialOk);
+  mark(['btn-ble', 'link-ble-all'], bleOk);
+
+  let note = '';
+  if (!hasSerial && !hasBle) {
+    note = window.isSecureContext
+      ? 'This browser cannot reach Bluetooth devices from a web page. Open this page in Chrome or Edge.'
+      : 'Browsers only allow Bluetooth on pages loaded over HTTPS. Open this page from an https:// address in Chrome or Edge.';
+  } else if (!serialOk && !bleOk) {
+    note = blockedText;
+  } else if (!serialOk) {
+    note = 'This browser only offers Bluetooth LE here, so use \u201cConnect over Bluetooth LE\u201d.';
+  }
+  $('support-note').textContent = note;
+  $('support-note').hidden = !note;
+}
+
+$('btn-serial').addEventListener('click', () => connectWith(() => pickSerial(false)));
+$('link-serial-all').addEventListener('click', () => connectWith(() => pickSerial(true)));
+$('btn-ble').addEventListener('click', () => connectWith(() => pickBle(false)));
+$('link-ble-all').addEventListener('click', () => connectWith(() => pickBle(true)));
+$('link-sim').addEventListener('click', () => connectWith(async () => new SimTransport()));
+$('btn-disconnect').addEventListener('click', disconnect);
+$('btn-refresh').addEventListener('click', async () => {
+  const session = state.session;
+  if (!session) return;
+  $('btn-refresh').disabled = true;
+  try {
+    await session.request(2, 2, OP.GET).catch(() => {});
+    await session.request(1, 7, OP.GET).catch(() => {});
+  } finally {
+    $('btn-refresh').disabled = false;
+  }
+});
+
+$('preset-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const name = $('preset-name').value.trim();
+  if (!name || !state.eqReady) { $('preset-name').focus(); return; }
+  const values = Object.fromEntries(state.bands.map((b) => [b.id, b.value]));
+  const existing = state.customPresets.findIndex((p) => p.name.toLowerCase() === name.toLowerCase());
+  if (existing >= 0) state.customPresets[existing] = { name, values };
+  else state.customPresets.push({ name, values });
+  storePresets();
+  $('preset-name').value = '';
+  renderPresets();
+});
+
+$('btn-copy-log').addEventListener('click', async () => {
+  const button = $('btn-copy-log');
+  try {
+    await navigator.clipboard.writeText(logLines.join('\n'));
+    button.textContent = 'Copied';
+  } catch (e) {
+    const range = document.createRange();
+    range.selectNodeContents($('log'));
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    button.textContent = 'Selected, press Ctrl+C';
+  }
+  setTimeout(() => { button.textContent = 'Copy log'; }, 2000);
+});
+$('btn-clear-log').addEventListener('click', () => { logLines.length = 0; $('log').textContent = ''; });
+
+checkSupport();
+renderBank();
+renderPresets();
+setStatus('idle');
+})();
+</script>
+</body>
+</html>
