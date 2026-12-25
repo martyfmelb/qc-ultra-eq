@@ -9,8 +9,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root {
-  /* Layout: one narrow column. A hi-fi faceplate holds three vertical faders;
-     connection controls sit above it, the packet log below. */
+  /* Layout: two columns that stack on a narrow screen. Left: now playing over a
+     hi-fi faceplate with three vertical faders. Right: music search, results and
+     playlist. Connection controls sit above both, the packet log below. */
   --bg: #e4e6e9;
   --panel: #f6f6f4;
   --ink: #17191c;
@@ -27,7 +28,7 @@
   --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
   --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --travel: 248px;   /* fader length */
+  --travel: 224px;   /* fader length */
   --cap: 24px;       /* fader cap size along the travel */
   color-scheme: light;
 }
@@ -77,7 +78,7 @@ body {
 [hidden] { display: none !important; }
 
 .wrap {
-  max-width: 720px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 32px 20px 48px;
   display: flex;
@@ -102,7 +103,7 @@ h1 {
 }
 .lede {
   margin: 6px 0 0;
-  max-width: 46ch;
+  max-width: 62ch;
   color: var(--muted);
   font-size: 15px;
 }
@@ -226,7 +227,7 @@ h2 { margin: 0; font: 700 18px/1.2 var(--font-display); font-stretch: 112%; }
 .bank {
   display: flex;
   justify-content: center;
-  gap: clamp(10px, 6vw, 48px);
+  gap: 24px;
   padding: 6px 0 2px;
   transition: opacity 0.2s;
 }
@@ -368,6 +369,150 @@ h2 { margin: 0; font: 700 18px/1.2 var(--font-display); font-stretch: 112%; }
   font-size: 14px;
 }
 
+/* ---------- Two columns: player and EQ on the left, music on the right ---------- */
+.cols { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+.col-left { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.col-right { flex: 999 1 520px; min-width: 0; }
+
+/* ---------- Now playing ---------- */
+.now { display: flex; flex-direction: column; gap: 14px; }
+.now-main { display: flex; align-items: center; gap: 14px; }
+.art {
+  width: 96px;
+  height: 96px;
+  flex: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ink) 10%, var(--panel));
+}
+.art img, img.thumb { display: block; width: 100%; height: 100%; object-fit: cover; }
+.now-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.now-title { font: 700 18px/1.25 var(--font-display); font-stretch: 112%; overflow-wrap: anywhere; }
+.now-artist { color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
+.now-credit { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.now-credit a { color: inherit; }
+.seek-row { display: flex; align-items: center; gap: 10px; }
+.time { min-width: 4.5ch; font: 400 12px/1 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.time:last-child { text-align: right; }
+.seek { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.seek:disabled { cursor: not-allowed; }
+.transport { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.round {
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.round:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.round.play { width: 56px; height: 56px; border: 0; background: var(--accent); color: var(--accent-ink); }
+.round.play:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
+.round:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ---------- Music: search, results, playlist ---------- */
+.music { display: flex; flex-direction: column; gap: 14px; }
+.search { display: flex; gap: 8px; }
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+.list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+h3 { margin: 0; font: 600 15px/1.3 var(--font-body); }
+.list { display: flex; flex-direction: column; }
+.item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.list > .item:last-child, .list > .tracks:last-child { border-bottom: 0; }
+.item.current {
+  margin: 0 -8px;
+  padding: 8px;
+  border-bottom-color: transparent;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.thumb-box {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ink) 10%, var(--panel));
+}
+.item-main {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.item-title { display: block; font-weight: 500; overflow-wrap: anywhere; }
+.item-sub { display: block; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.badge {
+  flex: none;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font: 500 11px/1 var(--font-mono);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.dur { flex: none; font: 400 13px/1 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.num { flex: none; min-width: 2ch; text-align: right; font: 400 13px/1 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.icon-btn {
+  appearance: none;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+.icon-btn:hover:not(:disabled) { border-color: var(--ink); }
+.icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.item .btn.small { flex: none; padding: 6px 10px; white-space: nowrap; }
+.tracks { display: flex; flex-direction: column; padding: 4px 0 8px 54px; border-bottom: 1px solid var(--line); }
+.track { display: flex; align-items: center; gap: 10px; }
+.empty { margin: 0; padding: 12px 0; color: var(--muted); font-size: 14px; }
+.more { margin-top: 10px; }
+:is(.round, .icon-btn, .item-main, .seek, .search input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (min-width: 917px) {
+  .results { max-height: 26rem; overflow-y: auto; padding: 0 8px; margin: 0 -8px; }
+  .queue { max-height: 19rem; overflow-y: auto; padding: 0 8px; margin: 0 -8px; }
+}
+@media (max-width: 440px) {
+  .item { gap: 8px; }
+  .item .badge, .queue .thumb-box { display: none; }
+  .icon-btn { width: 36px; height: 36px; }
+  .tracks { padding-left: 0; }
+}
+
 /* ---------- Log ---------- */
 .log summary { cursor: pointer; font-weight: 500; border-radius: 4px; }
 .log .row { margin: 12px 0 10px; }
@@ -404,7 +549,7 @@ footer a { color: inherit; }
   <header class="top">
     <div>
       <h1>QC Ultra EQ</h1>
-      <p class="lede">Set bass, mid and treble on Bose QuietComfort Ultra headphones from this page, without the Bose app or an account.</p>
+      <p class="lede">Set bass, mid and treble on Bose QuietComfort Ultra headphones from this page, without the Bose app or an account, and play Creative Commons dance music to hear the difference.</p>
     </div>
     <div class="status" id="status" data-state="idle" role="status">
       <span class="dot" aria-hidden="true"></span><span id="status-text">Not connected</span>
@@ -448,6 +593,40 @@ footer a { color: inherit; }
 
   <p class="notice" id="message" role="alert" hidden></p>
 
+  <div class="cols">
+    <div class="col-left">
+
+  <section class="card now" id="now" aria-label="Now playing">
+    <div class="plate-head"><h2>Now playing</h2></div>
+    <div class="now-main">
+      <div class="art" id="now-art"></div>
+      <div class="now-text">
+        <div class="now-title" id="now-title">Nothing playing</div>
+        <div class="now-artist" id="now-artist">Press Play on a release in the music list.</div>
+        <div class="now-credit" id="now-credit" hidden></div>
+      </div>
+    </div>
+    <div class="seek-row">
+      <span class="time" id="time-now">0:00</span>
+      <input class="seek" id="seek" type="range" min="0" max="0" step="1" value="0" aria-label="Position in the track" disabled>
+      <span class="time" id="time-total">0:00</span>
+    </div>
+    <div class="transport">
+      <button class="round" id="btn-prev" type="button" aria-label="Previous track" disabled>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19 5 9 12l10 7zM5 5h2v14H5z"></path></svg>
+      </button>
+      <button class="round play" id="btn-play" type="button" aria-label="Play" disabled>
+        <svg id="icon-play" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+        <svg id="icon-pause" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" hidden><path d="M7 5h4v14H7zM13 5h4v14h-4z"></path></svg>
+      </button>
+      <button class="round" id="btn-next" type="button" aria-label="Next track" disabled>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5 5l10 7-10 7zM17 5h2v14h-2z"></path></svg>
+      </button>
+    </div>
+    <p class="notice" id="player-note" role="status" hidden></p>
+    <audio id="audio" preload="metadata"></audio>
+  </section>
+
   <section class="card plate" id="plate" aria-label="EQ" data-off>
     <div class="plate-head">
       <h2>EQ</h2>
@@ -464,6 +643,31 @@ footer a { color: inherit; }
     </div>
   </section>
 
+    </div>
+
+  <section class="card music col-right" id="music" aria-label="Music">
+    <div class="plate-head">
+      <h2>Music</h2>
+      <span class="hint">Creative Commons releases from the Internet Archive&rsquo;s netlabels.</span>
+    </div>
+    <form class="search" id="search-form" role="search">
+      <input type="search" id="search-text" placeholder="Artist, label or mood" aria-label="Search music" autocomplete="off" enterkeyhint="search">
+      <button class="btn small" id="btn-search" type="submit">Search</button>
+    </form>
+    <div class="chips" id="genres" role="group" aria-label="Genre"></div>
+    <div>
+      <div class="list-head"><h3>Results</h3><span class="hint" id="results-count"></span></div>
+      <div class="list results" id="results"></div>
+      <button class="btn small more" id="btn-more" type="button" hidden>More results</button>
+    </div>
+    <div>
+      <div class="list-head"><h3 id="queue-title">Playlist</h3><button class="link" id="btn-clear" type="button" hidden>Clear playlist</button></div>
+      <div class="list queue" id="queue"></div>
+    </div>
+  </section>
+
+  </div>
+
   <details class="card log" id="log-box">
     <summary>Connection log</summary>
     <div class="row">
@@ -475,7 +679,7 @@ footer a { color: inherit; }
   </details>
 
   <footer>
-    <p>Needs Chrome or Edge. The page talks to the headphones directly over Bluetooth; nothing is sent anywhere else.</p>
+    <p>The EQ needs Chrome or Edge; the music player works in any browser. The page talks to the headphones directly over Bluetooth. Music search, cover images and audio come from the <a href="https://archive.org/details/netlabels">Internet Archive&rsquo;s netlabels collection</a>; each release has its own Creative Commons licence, shown with the track.</p>
     <p>Unofficial and not affiliated with Bose. The control protocol was documented by the open-source <a href="https://github.com/aaronsb/bosectl">bosectl</a> and <a href="https://github.com/NerdySouth/bozo">bozo</a> projects.</p>
   </footer>
 
@@ -1401,6 +1605,672 @@ checkSupport();
 renderBank();
 renderPresets();
 setStatus('idle');
+})();
+</script>
+<script>
+/* =====================================================================
+   Music: search the Internet Archive's netlabels collection, keep a
+   playlist, play it. Independent of the headphone connection above.
+
+   Search:  GET https://archive.org/advancedsearch.php  -> releases
+   Tracks:  GET https://archive.org/metadata/<id>       -> the release's files
+   Audio:   https://archive.org/download/<id>/<file>.mp3
+   Cover:   https://archive.org/services/img/<id>
+   Everything that comes back is other people's text: it is only ever
+   written with textContent, and links are built here, not copied.
+   ===================================================================== */
+(() => {
+'use strict';
+
+const ARCHIVE = 'https://archive.org';
+const BASE_QUERY = 'collection:netlabels AND mediatype:audio AND licenseurl:*creativecommons*';
+const GENRES = [
+  { name: 'All dance', subject: 'house OR techno OR trance OR electro OR dubstep OR "drum and bass" OR breakbeat OR edm' },
+  { name: 'House', subject: 'house' },
+  { name: 'Techno', subject: 'techno' },
+  { name: 'Trance', subject: 'trance OR psytrance OR "psy-trance" OR goa' },
+  { name: 'Drum & bass', subject: '"drum and bass" OR "drum n bass" OR dnb' },
+  { name: 'Dubstep', subject: 'dubstep' },
+  { name: 'Electro', subject: 'electro' },
+  { name: 'Breakbeat', subject: 'breakbeat OR breaks' },
+  { name: 'Chillout', subject: 'chillout OR downtempo' },
+  { name: 'Any genre', subject: null },
+];
+const PAGE_SIZE = 8;
+const QUEUE_KEY = 'qc-ultra-eq.playlist';
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const $ = (id) => document.getElementById(id);
+
+/* ---------- Small helpers ---------- */
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function icon(pathData) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '18');
+  svg.setAttribute('height', '18');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', pathData);
+  svg.append(path);
+  return svg;
+}
+const ICON = { up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', remove: 'M6 6l12 12M18 6 6 18' };
+
+function plain(value) {
+  if (Array.isArray(value)) return value.filter((v) => typeof v === 'string').join(', ').trim();
+  return typeof value === 'string' ? value.trim() : '';
+}
+function clock(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '0:00';
+  const s = Math.floor(seconds);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+/* The archive gives a length as "367.02" or as "06:07". */
+function parseLength(value) {
+  const textValue = plain(value);
+  if (!textValue) return 0;
+  if (textValue.includes(':')) {
+    return textValue.split(':').reduce((total, part) => total * 60 + (parseInt(part, 10) || 0), 0);
+  }
+  return Math.round(parseFloat(textValue)) || 0;
+}
+/* "http://creativecommons.org/licenses/by-nc-sa/3.0/de/" -> CC BY-NC-SA 3.0 */
+function licence(url) {
+  const match = /^https?:\/\/(?:www\.)?creativecommons\.org\/(licenses|publicdomain)\/([a-z-]+)(?:\/(\d+(?:\.\d+)?))?/i.exec(plain(url));
+  if (!match) return null;
+  const href = plain(url).replace(/^http:/i, 'https:');
+  if (match[1].toLowerCase() === 'publicdomain') {
+    const name = match[2].toLowerCase() === 'zero' ? 'CC0' : 'Public domain';
+    return { short: name, label: name, href };
+  }
+  const short = 'CC ' + match[2].toUpperCase();
+  return { short, label: match[3] ? `${short} ${match[3]}` : short, href };
+}
+function coverUrl(releaseId) { return `${ARCHIVE}/services/img/${encodeURIComponent(releaseId)}`; }
+function detailsUrl(releaseId) { return `${ARCHIVE}/details/${encodeURIComponent(releaseId)}`; }
+function cover(releaseId, className) {
+  const box = el('div', className);
+  if (releaseId) {
+    const img = el('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.referrerPolicy = 'no-referrer';
+    img.addEventListener('error', () => img.remove());
+    img.src = coverUrl(releaseId);
+    box.append(img);
+  }
+  return box;
+}
+
+/* ---------- Internet Archive ---------- */
+async function searchReleases(text, genre, page, signal) {
+  const parts = [BASE_QUERY];
+  if (genre.subject) parts.push(`subject:(${genre.subject})`);
+  // Keep letters, digits and apostrophes only, in lower case, so nothing the
+  // visitor types is read as search syntax.
+  const words = text.toLowerCase().replace(/[^\p{L}\p{N}'\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  if (words.length) parts.push(`(${words.join(' ')})`);
+
+  const params = new URLSearchParams();
+  params.set('q', parts.join(' AND '));
+  for (const field of ['identifier', 'title', 'creator', 'licenseurl', 'year']) params.append('fl[]', field);
+  params.append('sort[]', 'downloads desc');
+  params.set('rows', String(PAGE_SIZE));
+  params.set('page', String(page));
+  params.set('output', 'json');
+
+  const response = await fetch(`${ARCHIVE}/advancedsearch.php?${params}`, { signal });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  const data = await response.json();
+  const docs = data && data.response && Array.isArray(data.response.docs) ? data.response.docs : [];
+  return {
+    total: Number(data && data.response && data.response.numFound) || 0,
+    releases: docs.filter((d) => d && typeof d.identifier === 'string').map((d) => ({
+      id: d.identifier,
+      title: plain(d.title) || d.identifier,
+      creator: plain(d.creator),
+      year: plain(String(d.year || '')),
+      licence: licence(d.licenseurl),
+    })),
+  };
+}
+
+const trackCache = new Map(); // release id -> Promise of its tracks
+function loadTracks(release) {
+  if (!trackCache.has(release.id)) {
+    const promise = fetch(`${ARCHIVE}/metadata/${encodeURIComponent(release.id)}`)
+      .then((response) => {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .then((meta) => tracksFrom(release, meta));
+    promise.catch(() => trackCache.delete(release.id));
+    trackCache.set(release.id, promise);
+  }
+  return trackCache.get(release.id);
+}
+
+/* Picks one MP3 per track: the uploaded file when there is one, otherwise
+   the best copy the archive derived from a lossless original. */
+function tracksFrom(release, meta) {
+  const files = meta && Array.isArray(meta.files) ? meta.files : [];
+  const mp3s = files.filter((f) => f && typeof f.name === 'string' && /\.mp3$/i.test(f.name));
+  let chosen = mp3s.filter((f) => f.source === 'original');
+  if (!chosen.length) {
+    const rank = (f) => (/vbr/i.test(plain(f.format)) ? 0 : 1000 - (parseInt(plain(f.format), 10) || 0));
+    const best = new Map();
+    for (const f of mp3s) {
+      const key = plain(f.original) || f.name;
+      if (!best.has(key) || rank(f) < rank(best.get(key))) best.set(key, f);
+    }
+    chosen = [...best.values()];
+  }
+  const tracks = chosen.map((f) => ({
+    key: `${release.id}/${f.name}`,
+    url: `${ARCHIVE}/download/${encodeURIComponent(release.id)}/${f.name.split('/').map(encodeURIComponent).join('/')}`,
+    title: plain(f.title) || f.name.replace(/^.*\//, '').replace(/\.mp3$/i, '').replace(/_/g, ' '),
+    artist: plain(f.artist) || plain(f.creator) || release.creator || 'Unknown artist',
+    seconds: parseLength(f.length),
+    number: parseInt(plain(f.track), 10) || 0,
+    file: f.name,
+    releaseId: release.id,
+    releaseTitle: release.title,
+    licenceUrl: release.licence ? release.licence.href : '',
+  }));
+  const numbered = tracks.every((t) => t.number > 0);
+  tracks.sort((a, b) => (numbered && a.number - b.number) || a.file.localeCompare(b.file));
+  return tracks;
+}
+
+/* ---------- Player and playlist ---------- */
+const audio = $('audio');
+const player = {
+  queue: [],
+  index: -1,       // position of the current track in the queue
+  loadedKey: '',   // key of the track whose file is in the audio element
+  failures: 0,     // tracks in a row that would not play
+  seeking: false,
+};
+
+function current() { return player.queue[player.index] || null; }
+
+function savePlaylist() {
+  try {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify({ queue: player.queue, index: player.index }));
+  } catch (e) { /* storage unavailable */ }
+}
+function restorePlaylist() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(QUEUE_KEY) || 'null');
+    if (!saved || !Array.isArray(saved.queue)) return;
+    player.queue = saved.queue.filter((t) => t && typeof t.key === 'string' && typeof t.releaseId === 'string'
+      && typeof t.url === 'string' && t.url.startsWith(ARCHIVE + '/download/'));
+    player.index = player.queue.length ? Math.min(Math.max(0, saved.index | 0), player.queue.length - 1) : -1;
+  } catch (e) { /* nothing saved, or not readable */ }
+}
+
+function note(text) {
+  const box = $('player-note');
+  box.textContent = text || '';
+  box.hidden = !text;
+}
+
+function renderNow() {
+  const track = current();
+  const has = Boolean(track);
+  $('now-title').textContent = has ? track.title : 'Nothing playing';
+  $('now-artist').textContent = has ? track.artist : 'Press Play on a release in the music list.';
+
+  const art = $('now-art');
+  if (art.dataset.release !== (has ? track.releaseId : '')) {
+    art.dataset.release = has ? track.releaseId : '';
+    art.textContent = '';
+    if (has) art.append(...cover(track.releaseId, '').childNodes);
+  }
+
+  const credit = $('now-credit');
+  credit.textContent = '';
+  credit.hidden = !has;
+  if (has) {
+    const source = el('a', '', track.releaseTitle);
+    source.href = detailsUrl(track.releaseId);
+    source.target = '_blank';
+    source.rel = 'noopener';
+    credit.append('From ', source);
+    const lic = licence(track.licenceUrl);
+    if (lic) {
+      const link = el('a', '', lic.label);
+      link.href = lic.href;
+      link.target = '_blank';
+      link.rel = 'noopener license';
+      credit.append(', licensed ', link);
+    }
+  }
+
+  $('btn-play').disabled = !has;
+  $('btn-prev').disabled = !has;
+  $('btn-next').disabled = !has || player.index >= player.queue.length - 1;
+  $('seek').disabled = !has || player.loadedKey !== (has ? track.key : '');
+  if (!has || player.loadedKey !== track.key) {
+    $('seek').max = has ? track.seconds : 0;
+    $('seek').value = 0;
+    $('time-now').textContent = '0:00';
+    $('time-total').textContent = clock(has ? track.seconds : 0);
+  }
+  renderPlayButton();
+
+  if ('mediaSession' in navigator && window.MediaMetadata) {
+    navigator.mediaSession.metadata = has ? new MediaMetadata({
+      title: track.title,
+      artist: track.artist,
+      album: track.releaseTitle,
+      artwork: [{ src: coverUrl(track.releaseId) }],
+    }) : null;
+  }
+}
+
+function renderPlayButton() {
+  const playing = !audio.paused && !audio.ended && Boolean(player.loadedKey);
+  $('icon-play').toggleAttribute('hidden', playing);
+  $('icon-pause').toggleAttribute('hidden', !playing);
+  $('btn-play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+}
+
+function renderQueue() {
+  const list = $('queue');
+  const scroll = list.scrollTop;
+  list.textContent = '';
+  $('queue-title').textContent = player.queue.length ? `Playlist (${player.queue.length})` : 'Playlist';
+  $('btn-clear').hidden = !player.queue.length;
+  if (!player.queue.length) {
+    list.append(el('p', 'empty', 'Nothing here yet. Use Play or + Queue on a release, or on a single track.'));
+    return;
+  }
+  player.queue.forEach((track, i) => {
+    const row = el('div', 'item' + (i === player.index ? ' current' : ''));
+    if (i === player.index) row.setAttribute('aria-current', 'true');
+    row.append(el('span', 'num', String(i + 1)), cover(track.releaseId, 'thumb-box'));
+
+    const main = el('button', 'item-main');
+    main.type = 'button';
+    main.setAttribute('aria-label', `Play ${track.title} by ${track.artist}`);
+    main.append(el('span', 'item-title', track.title), el('span', 'item-sub', track.artist));
+    main.addEventListener('click', () => playIndex(i));
+    row.append(main, el('span', 'dur', clock(track.seconds)));
+
+    const button = (label, path, disabled, action) => {
+      const b = el('button', 'icon-btn');
+      b.type = 'button';
+      b.setAttribute('aria-label', `${label}: ${track.title}`);
+      b.disabled = disabled;
+      b.append(icon(path));
+      b.addEventListener('click', action);
+      return b;
+    };
+    row.append(
+      button('Move up', ICON.up, i === 0, () => moveTrack(i, -1)),
+      button('Move down', ICON.down, i === player.queue.length - 1, () => moveTrack(i, 1)),
+      button('Remove', ICON.remove, false, () => removeTrack(i)),
+    );
+    list.append(row);
+  });
+  list.scrollTop = scroll;
+}
+
+function renderPlayer() {
+  renderNow();
+  renderQueue();
+  savePlaylist();
+}
+
+function playIndex(index) {
+  if (index < 0 || index >= player.queue.length) return;
+  player.index = index;
+  const track = current();
+  player.loadedKey = track.key;
+  audio.src = track.url;
+  $('seek').max = track.seconds;
+  $('seek').value = 0;
+  $('time-now').textContent = '0:00';
+  $('time-total').textContent = clock(track.seconds);
+  renderPlayer();
+  audio.play().catch((error) => {
+    // AbortError: another track was started before this one began. Not a failure.
+    if (error && error.name === 'NotAllowedError') note('The browser blocked playback. Press Play to start.');
+  });
+}
+
+function togglePlay() {
+  const track = current();
+  if (!track) return;
+  if (player.loadedKey !== track.key) { playIndex(player.index); return; }
+  if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+  renderPlayButton();
+}
+
+function nextTrack() {
+  if (player.index < player.queue.length - 1) playIndex(player.index + 1);
+}
+function previousTrack() {
+  if (!current()) return;
+  if (audio.currentTime > 3 || player.index === 0) {
+    if (player.loadedKey === current().key) audio.currentTime = 0; else playIndex(player.index);
+  } else {
+    playIndex(player.index - 1);
+  }
+}
+
+/* Adds tracks that are not in the playlist yet. Returns where the first one sits. */
+function addTracks(tracks) {
+  let first = -1;
+  for (const track of tracks) {
+    let at = player.queue.findIndex((t) => t.key === track.key);
+    if (at < 0) { player.queue.push(track); at = player.queue.length - 1; }
+    if (first < 0) first = at;
+  }
+  if (player.index < 0 && player.queue.length) player.index = 0;
+  return first;
+}
+
+function stopPlayback() {
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load();
+  player.loadedKey = '';
+}
+
+function removeTrack(index) {
+  const wasCurrent = index === player.index;
+  const wasPlaying = wasCurrent && !audio.paused;
+  player.queue.splice(index, 1);
+  if (index < player.index) player.index--;
+  if (wasCurrent) {
+    stopPlayback();
+    if (player.index >= player.queue.length) player.index = player.queue.length - 1;
+    if (wasPlaying && player.index >= 0 && index < player.queue.length) { playIndex(player.index); return; }
+  }
+  renderPlayer();
+}
+
+function moveTrack(index, step) {
+  const to = index + step;
+  if (to < 0 || to >= player.queue.length) return;
+  const [track] = player.queue.splice(index, 1);
+  player.queue.splice(to, 0, track);
+  if (player.index === index) player.index = to;
+  else if (player.index === to) player.index = index;
+  renderPlayer();
+}
+
+function clearPlaylist() {
+  stopPlayback();
+  player.queue = [];
+  player.index = -1;
+  note('');
+  renderPlayer();
+}
+
+audio.addEventListener('play', renderPlayButton);
+audio.addEventListener('pause', renderPlayButton);
+audio.addEventListener('playing', () => { player.failures = 0; note(''); renderPlayButton(); });
+audio.addEventListener('durationchange', () => {
+  if (Number.isFinite(audio.duration) && audio.duration > 0) {
+    $('seek').max = Math.floor(audio.duration);
+    $('time-total').textContent = clock(audio.duration);
+  }
+});
+audio.addEventListener('timeupdate', () => {
+  if (player.seeking) return;
+  $('seek').value = Math.floor(audio.currentTime);
+  $('time-now').textContent = clock(audio.currentTime);
+});
+audio.addEventListener('ended', () => {
+  renderPlayButton();
+  nextTrack();
+});
+audio.addEventListener('error', () => {
+  const track = current();
+  if (!track || !player.loadedKey) return; // the source was cleared on purpose
+  player.failures++;
+  player.loadedKey = '';
+  if (player.failures >= 3 || player.index >= player.queue.length - 1) {
+    note(`Could not play \u201c${track.title}\u201d. Check the internet connection, then press Play to try again.`);
+    renderPlayer();
+    return;
+  }
+  note(`Could not play \u201c${track.title}\u201d, so it was skipped.`);
+  playIndex(player.index + 1);
+});
+
+$('seek').addEventListener('input', () => {
+  player.seeking = true;
+  $('time-now').textContent = clock(Number($('seek').value));
+});
+$('seek').addEventListener('change', () => {
+  player.seeking = false;
+  if (player.loadedKey) audio.currentTime = Number($('seek').value);
+});
+$('btn-play').addEventListener('click', togglePlay);
+$('btn-next').addEventListener('click', nextTrack);
+$('btn-prev').addEventListener('click', previousTrack);
+$('btn-clear').addEventListener('click', clearPlaylist);
+
+// Lets the headphones' own buttons and the system media controls drive the playlist.
+if ('mediaSession' in navigator) {
+  const handlers = {
+    play: () => togglePlay(),
+    pause: () => audio.pause(),
+    previoustrack: previousTrack,
+    nexttrack: nextTrack,
+  };
+  for (const [action, handler] of Object.entries(handlers)) {
+    try { navigator.mediaSession.setActionHandler(action, handler); } catch (e) { /* not supported here */ }
+  }
+}
+
+/* ---------- Search results ---------- */
+const search = {
+  text: '',
+  genre: GENRES[0],
+  page: 0,
+  total: 0,
+  releases: [],
+  open: new Map(),   // release id -> { status: 'loading' | 'ready' | 'error', tracks }
+  loading: false,
+  failed: false,
+  controller: null,
+};
+
+function renderGenres() {
+  const box = $('genres');
+  box.textContent = '';
+  for (const genre of GENRES) {
+    const chip = el('button', 'chip', genre.name);
+    chip.type = 'button';
+    chip.setAttribute('aria-pressed', String(genre === search.genre));
+    chip.addEventListener('click', () => { search.genre = genre; renderGenres(); runSearch(false); });
+    box.append(chip);
+  }
+}
+
+/* Runs fn with the button busy, then flashes a short confirmation. */
+async function withButton(button, done, fn) {
+  const label = button.textContent;
+  button.disabled = true;
+  try {
+    await fn();
+    button.textContent = done;
+    setTimeout(() => { button.textContent = label; button.disabled = false; }, 1100);
+  } catch (error) {
+    button.textContent = label;
+    button.disabled = false;
+    note('Could not load that release from the Internet Archive. Check the internet connection and try again.');
+  }
+}
+
+async function tracksOrExplain(release) {
+  const tracks = await loadTracks(release);
+  if (!tracks.length) note(`\u201c${release.title}\u201d has no MP3 files to play.`);
+  return tracks;
+}
+
+function renderResults() {
+  const list = $('results');
+  const scroll = list.scrollTop;
+  list.textContent = '';
+  list.setAttribute('aria-busy', String(search.loading));
+
+  const count = $('results-count');
+  if (search.failed) count.textContent = '';
+  else if (search.loading && !search.releases.length) count.textContent = 'Searching\u2026';
+  else count.textContent = `${search.total.toLocaleString('en')} ${search.total === 1 ? 'release' : 'releases'}, most downloaded first`;
+
+  if (search.failed) {
+    const box = el('p', 'empty', 'Could not reach the Internet Archive. Check the internet connection. ');
+    const retry = el('button', 'link', 'Try again');
+    retry.type = 'button';
+    retry.addEventListener('click', () => runSearch(search.page > 1));
+    box.append(retry);
+    list.append(box);
+  } else if (!search.loading && !search.releases.length) {
+    list.append(el('p', 'empty', 'No releases match. Try fewer words or another genre.'));
+  }
+
+  for (const release of search.releases) {
+    const state = search.open.get(release.id);
+    const row = el('div', 'item');
+    row.append(cover(release.id, 'thumb-box'));
+
+    const main = el('button', 'item-main');
+    main.type = 'button';
+    main.setAttribute('aria-expanded', String(Boolean(state)));
+    main.append(
+      el('span', 'item-title', release.title),
+      el('span', 'item-sub', [release.creator, release.year].filter(Boolean).join(' \u00b7 ') || 'Show tracks'),
+    );
+    main.addEventListener('click', () => toggleRelease(release));
+    row.append(main);
+    if (release.licence) row.append(el('span', 'badge', release.licence.short));
+
+    const play = el('button', 'btn small', 'Play');
+    play.type = 'button';
+    play.setAttribute('aria-label', `Play ${release.title}`);
+    play.addEventListener('click', () => withButton(play, 'Playing', async () => {
+      const tracks = await tracksOrExplain(release);
+      if (tracks.length) playIndex(addTracks(tracks));
+    }));
+    const queue = el('button', 'btn small', '+ Queue');
+    queue.type = 'button';
+    queue.setAttribute('aria-label', `Add ${release.title} to the playlist`);
+    queue.addEventListener('click', () => withButton(queue, 'Added', async () => {
+      const tracks = await tracksOrExplain(release);
+      if (tracks.length) { addTracks(tracks); renderPlayer(); }
+    }));
+    row.append(play, queue);
+    list.append(row);
+
+    if (!state) continue;
+    const box = el('div', 'tracks');
+    if (state.status === 'loading') box.append(el('p', 'empty', 'Loading tracks\u2026'));
+    else if (state.status === 'error') box.append(el('p', 'empty', 'Could not load the tracks. Close and open the release to try again.'));
+    else if (!state.tracks.length) box.append(el('p', 'empty', 'This release has no MP3 files to play.'));
+    else {
+      for (const track of state.tracks) {
+        const line = el('div', 'track');
+        const title = el('button', 'item-main');
+        title.type = 'button';
+        title.setAttribute('aria-label', `Play ${track.title} by ${track.artist}`);
+        title.append(el('span', 'item-title', track.title));
+        if (track.artist !== release.creator) title.append(el('span', 'item-sub', track.artist));
+        title.addEventListener('click', () => playIndex(addTracks([track])));
+        const add = el('button', 'btn small', '+ Queue');
+        add.type = 'button';
+        add.setAttribute('aria-label', `Add ${track.title} to the playlist`);
+        add.addEventListener('click', () => withButton(add, 'Added', async () => { addTracks([track]); renderPlayer(); }));
+        line.append(title, el('span', 'dur', clock(track.seconds)), add);
+        box.append(line);
+      }
+    }
+    list.append(box);
+  }
+
+  if (search.loading && search.releases.length) list.append(el('p', 'empty', 'Loading more\u2026'));
+  $('btn-more').hidden = search.loading || search.failed || search.releases.length >= search.total;
+  list.scrollTop = scroll;
+}
+
+async function toggleRelease(release) {
+  if (search.open.has(release.id)) {
+    search.open.delete(release.id);
+    renderResults();
+    return;
+  }
+  const state = { status: 'loading', tracks: [] };
+  search.open.set(release.id, state);
+  renderResults();
+  try {
+    state.tracks = await loadTracks(release);
+    state.status = 'ready';
+  } catch (error) {
+    state.status = 'error';
+  }
+  if (search.open.get(release.id) === state) renderResults();
+}
+
+async function runSearch(more) {
+  if (search.controller) search.controller.abort();
+  const controller = new AbortController();
+  search.controller = controller;
+  if (!more) {
+    search.page = 0;
+    search.total = 0;
+    search.releases = [];
+    search.open.clear();
+    $('results').scrollTop = 0;
+  }
+  search.loading = true;
+  search.failed = false;
+  renderResults();
+  try {
+    const found = await searchReleases(search.text, search.genre, search.page + 1, controller.signal);
+    if (search.controller !== controller) return;
+    search.page += 1;
+    search.total = found.total;
+    const known = new Set(search.releases.map((r) => r.id));
+    search.releases.push(...found.releases.filter((r) => !known.has(r.id)));
+    if (!found.releases.length) search.total = search.releases.length; // the archive ran out early
+  } catch (error) {
+    if (search.controller !== controller) return; // a newer search replaced this one
+    search.failed = true;
+  }
+  search.loading = false;
+  renderResults();
+}
+
+$('search-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  search.text = $('search-text').value;
+  runSearch(false);
+});
+$('btn-more').addEventListener('click', () => runSearch(true));
+
+restorePlaylist();
+renderGenres();
+renderPlayer();
+runSearch(false);
 })();
 </script>
 </body>
